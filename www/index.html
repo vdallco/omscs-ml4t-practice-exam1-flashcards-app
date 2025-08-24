@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcard Quiz App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 800px;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .upload-area {
+            border: 3px dashed #ddd;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #4CAF50;
+            background: #f9f9f9;
+        }
+
+        .upload-area.dragover {
+            border-color: #4CAF50;
+            background: #e8f5e9;
+        }
+
+        .question-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .question-card.active {
+            display: block;
+        }
+
+        .question-text {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+            line-height: 1.4;
+        }
+
+        .options {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .option {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+        }
+
+        .option:hover {
+            border-color: #4CAF50;
+            transform: translateX(5px);
+        }
+
+        .option.selected {
+            border-color: #2196F3;
+            background: #e3f2fd;
+        }
+
+        .option.correct {
+            border-color: #4CAF50;
+            background: #e8f5e9;
+        }
+
+        .option.incorrect {
+            border-color: #f44336;
+            background: #ffebee;
+        }
+
+        .option-letter {
+            background: #333;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .feedback {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .feedback.show {
+            display: block;
+        }
+
+        .feedback.correct {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .feedback.incorrect {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .progress-bar {
+            background: #e0e0e0;
+            height: 8px;
+            border-radius: 4px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: #4CAF50;
+            height: 100%;
+            transition: width 0.3s;
+            width: 0%;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .no-questions {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                width: 95%;
+                margin: 10px;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 Flashcard Quiz</h1>
+            <div class="stats">
+                <div class="stat-card">
+                    <span class="stat-number" id="correctCount">0</span>
+                    <div class="stat-label">Correct</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" id="incorrectCount">0</span>
+                    <div class="stat-label">Incorrect</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" id="totalCount">0</span>
+                    <div class="stat-label">Total</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" id="currentStreak">0</span>
+                    <div class="stat-label">Current Streak</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" id="bestStreak">0</span>
+                    <div class="stat-label">Best Streak</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="content">
+            <div id="uploadSection" class="upload-area">
+                <h3>📄 Load Questions</h3>
+                <p>Drop your questions.json file here or click to browse</p>
+                <p style="font-size: 14px; color: #666; margin-top: 10px;">
+                    Use the Python script to convert your PDF to JSON first
+                </p>
+                <input type="file" id="fileInput" accept=".json" />
+            </div>
+
+            <div id="quizSection" style="display: none;">
+                <div id="questionCard" class="question-card">
+                    <div id="questionText" class="question-text"></div>
+                    <div id="optionsContainer" class="options"></div>
+                    <div class="controls">
+                        <button id="submitBtn" class="btn btn-primary" disabled>Submit Answer</button>
+                        <button id="nextBtn" class="btn btn-secondary" style="display: none;">Next Question</button>
+                        <button id="newQuestionBtn" class="btn btn-primary">Random Question</button>
+                    </div>
+                    <div id="feedback" class="feedback"></div>
+                </div>
+
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill"></div>
+                </div>
+            </div>
+
+            <div id="noQuestions" class="no-questions" style="display: none;">
+                <p>No questions loaded. Please upload a questions.json file.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class FlashcardApp {
+            constructor() {
+                this.questions = [];
+                this.currentQuestion = null;
+                this.selectedAnswer = null;
+                this.stats = {
+                    correct: 0,
+                    incorrect: 0,
+                    total: 0,
+                    currentStreak: 0,
+                    bestStreak: 0
+                };
+                
+                this.initializeEventListeners();
+                this.updateStats();
+            }
+
+            initializeEventListeners() {
+                const uploadArea = document.getElementById('uploadSection');
+                const fileInput = document.getElementById('fileInput');
+
+                // File upload handling
+                uploadArea.addEventListener('click', () => fileInput.click());
+                
+                uploadArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadArea.classList.add('dragover');
+                });
+                
+                uploadArea.addEventListener('dragleave', () => {
+                    uploadArea.classList.remove('dragover');
+                });
+                
+                uploadArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadArea.classList.remove('dragover');
+                    const files = e.dataTransfer.files;
+                    if (files.length > 0) {
+                        this.loadFile(files[0]);
+                    }
+                });
+
+                fileInput.addEventListener('change', (e) => {
+                    if (e.target.files.length > 0) {
+                        this.loadFile(e.target.files[0]);
+                    }
+                });
+
+                // Quiz controls
+                document.getElementById('submitBtn').addEventListener('click', () => this.submitAnswer());
+                document.getElementById('nextBtn').addEventListener('click', () => this.loadRandomQuestion());
+                document.getElementById('newQuestionBtn').addEventListener('click', () => this.loadRandomQuestion());
+            }
+
+            async loadQuestionsFromFile() {
+                try {
+                    // Hide upload section and show loading state
+                    document.getElementById('uploadSection').innerHTML = `
+                        <h3>📚 Loading Questions...</h3>
+                        <p>Please wait while we load your flashcards</p>
+                    `;
+
+                    // Hardcoded URL - update this if you change your domain
+                    const questionsUrl = 'https://ml4t-practice-exam1.pages.dev/questions.json';
+                    
+                    console.log(`Loading questions from: ${questionsUrl}`);
+                    const response = await fetch(questionsUrl);
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    
+                    this.questions = await response.json();
+                    
+                    if (this.questions.length > 0) {
+                        document.getElementById('uploadSection').style.display = 'none';
+                        document.getElementById('quizSection').style.display = 'block';
+                        document.getElementById('noQuestions').style.display = 'none';
+                        this.loadRandomQuestion();
+                        console.log(`Loaded ${this.questions.length} questions successfully!`);
+                    } else {
+                        this.showNoQuestions('Questions file is empty');
+                    }
+                } catch (error) {
+                    console.error('Failed to load questions:', error);
+                    this.showUploadFallback(error.message);
+                }
+            }
+
+            showUploadFallback(errorMessage) {
+                document.getElementById('uploadSection').innerHTML = `
+                    <h3>⚠️ Auto-load Failed</h3>
+                    <p style="color: #e74c3c; margin: 10px 0;">Error: ${errorMessage}</p>
+                    <p>Please upload your questions.json file manually:</p>
+                    <input type="file" id="fileInput" accept=".json" style="margin: 15px 0;" />
+                    <p style="font-size: 14px; color: #666;">
+                        Make sure questions.json is in the same folder as this HTML file
+                    </p>
+                `;
+                
+                // Re-attach file input listener
+                const newFileInput = document.getElementById('fileInput');
+                if (newFileInput) {
+                    newFileInput.addEventListener('change', (e) => {
+                        if (e.target.files.length > 0) {
+                            this.loadFile(e.target.files[0]);
+                        }
+                    });
+                }
+                
+                document.getElementById('uploadSection').style.display = 'block';
+                document.getElementById('quizSection').style.display = 'none';
+            }
+
+            async loadFile(file) {
+                try {
+                    const text = await file.text();
+                    this.questions = JSON.parse(text);
+                    
+                    if (this.questions.length > 0) {
+                        document.getElementById('uploadSection').style.display = 'none';
+                        document.getElementById('quizSection').style.display = 'block';
+                        document.getElementById('noQuestions').style.display = 'none';
+                        this.loadRandomQuestion();
+                    } else {
+                        this.showNoQuestions();
+                    }
+                } catch (error) {
+                    alert('Error loading file. Please make sure it\'s a valid JSON file.');
+                    console.error('File loading error:', error);
+                }
+            }
+
+            loadRandomQuestion() {
+                if (this.questions.length === 0) {
+                    this.showNoQuestions();
+                    return;
+                }
+
+                // Reset UI
+                this.selectedAnswer = null;
+                document.getElementById('feedback').classList.remove('show');
+                document.getElementById('submitBtn').disabled = true;
+                document.getElementById('nextBtn').style.display = 'none';
+                document.getElementById('submitBtn').style.display = 'inline-block';
+
+                // Select random question
+                const randomIndex = Math.floor(Math.random() * this.questions.length);
+                this.currentQuestion = this.questions[randomIndex];
+
+                // Display question
+                document.getElementById('questionText').textContent = this.currentQuestion.question;
+                
+                const optionsContainer = document.getElementById('optionsContainer');
+                optionsContainer.innerHTML = '';
+
+                Object.entries(this.currentQuestion.options).forEach(([letter, text]) => {
+                    const option = document.createElement('div');
+                    option.className = 'option';
+                    option.dataset.answer = letter;
+                    
+                    option.innerHTML = `
+                        <div class="option-letter">${letter}</div>
+                        <div>${text}</div>
+                    `;
+                    
+                    option.addEventListener('click', () => this.selectOption(option, letter));
+                    optionsContainer.appendChild(option);
+                });
+
+                document.getElementById('questionCard').classList.add('active');
+                this.updateProgress();
+            }
+
+            selectOption(optionElement, letter) {
+                // Remove previous selection
+                document.querySelectorAll('.option').forEach(opt => {
+                    opt.classList.remove('selected');
+                });
+
+                // Mark new selection
+                optionElement.classList.add('selected');
+                this.selectedAnswer = letter;
+                document.getElementById('submitBtn').disabled = false;
+            }
+
+            submitAnswer() {
+                if (!this.selectedAnswer) return;
+
+                const isCorrect = this.selectedAnswer === this.currentQuestion.correct_answer;
+                const feedback = document.getElementById('feedback');
+                
+                // Update stats
+                this.stats.total++;
+                if (isCorrect) {
+                    this.stats.correct++;
+                    this.stats.currentStreak++;
+                    this.stats.bestStreak = Math.max(this.stats.bestStreak, this.stats.currentStreak);
+                } else {
+                    this.stats.incorrect++;
+                    this.stats.currentStreak = 0;
+                }
+
+                // Show visual feedback on options
+                document.querySelectorAll('.option').forEach(opt => {
+                    const letter = opt.dataset.answer;
+                    if (letter === this.currentQuestion.correct_answer) {
+                        opt.classList.add('correct');
+                    } else if (letter === this.selectedAnswer && !isCorrect) {
+                        opt.classList.add('incorrect');
+                    }
+                    opt.style.pointerEvents = 'none';
+                });
+
+                // Show feedback message
+                feedback.className = `feedback show ${isCorrect ? 'correct' : 'incorrect'}`;
+                feedback.textContent = isCorrect 
+                    ? '✅ Correct! Well done!' 
+                    : `❌ Incorrect. The correct answer is ${this.currentQuestion.correct_answer}) ${this.currentQuestion.options[this.currentQuestion.correct_answer]}`;
+
+                // Update UI
+                document.getElementById('submitBtn').style.display = 'none';
+                document.getElementById('nextBtn').style.display = 'inline-block';
+                
+                this.updateStats();
+            }
+
+            updateStats() {
+                document.getElementById('correctCount').textContent = this.stats.correct;
+                document.getElementById('incorrectCount').textContent = this.stats.incorrect;
+                document.getElementById('totalCount').textContent = this.stats.total;
+                document.getElementById('currentStreak').textContent = this.stats.currentStreak;
+                document.getElementById('bestStreak').textContent = this.stats.bestStreak;
+            }
+
+            updateProgress() {
+                const accuracy = this.stats.total > 0 ? (this.stats.correct / this.stats.total) * 100 : 0;
+                document.getElementById('progressFill').style.width = `${accuracy}%`;
+            }
+
+            showNoQuestions(message = 'No questions loaded. Please upload a questions.json file.') {
+                document.getElementById('uploadSection').style.display = 'block';
+                document.getElementById('quizSection').style.display = 'none';
+                document.getElementById('noQuestions').style.display = 'block';
+                document.getElementById('noQuestions').innerHTML = `<p>${message}</p>`;
+            }
+        }
+
+        // Initialize the app when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            const app = new FlashcardApp();
+            window.flashcardApp = app;
+            app.loadQuestionsFromFile();
+        });
+    </script>
+</body>
+</html>
